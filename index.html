@@ -344,8 +344,17 @@
         </div>
         <p id="sliceHelp">Choose one plane and its pressure or void-ratio value.</p>
         <div class="file-controls">
-          <label for="outputFile">Optional MixedDriver output file
-            <input id="outputFile" type="file" accept=".out,.txt,.dat">
+          <label for="hostedOutput">Select a test from GitHub
+            <select id="hostedOutput">
+              <option value="">Choose a test...</option>
+              <option value="DrDense.out">Drained dense (DrDense.out)</option>
+              <option value="DrLoose.out">Drained loose (DrLoose.out)</option>
+              <option value="UDDense.out">Undrained dense (UDDense.out)</option>
+              <option value="UDLoose.out">Undrained loose (UDLoose.out)</option>
+            </select>
+          </label>
+          <label for="outputFile">Or open a local MixedDriver output file
+            <input id="outputFile" type="file">
           </label>
           <label class="check-label" for="showTestPath">
             <input id="showTestPath" type="checkbox" disabled>
@@ -617,29 +626,17 @@
       showProjections.checked = false;
     }
 
-    async function loadDefaultOutput() {
-      let response;
-      try {
-        response = await fetch(new URL('UDDense.out', window.location.href));
-      } catch (error) {
-        if (window.location.protocol === 'file:' && error instanceof TypeError) {
-          document.getElementById('fileInfo').textContent =
-            'Could not load UDDense.out automatically. If it is beside this HTML, your browser may block local file access; use the file picker to select it.';
-          return;
-        }
-        throw error;
-      }
-
+    async function loadHostedOutput(fileName) {
+      const response = await fetch(new URL(fileName, window.location.href));
       if (!response.ok) {
-        if (response.status === 404) {
-          document.getElementById('fileInfo').textContent =
-            'UDDense.out was not found beside this HTML. Use the file picker to select a test output.';
-          return;
-        }
-        throw new Error(`Request failed with status ${response.status}.`);
+        throw new Error(`HTTP ${response.status}. Make sure ${fileName} is beside index.html on GitHub Pages.`);
       }
+      activateTestPath(parseOutputFile(await response.text(), fileName), true);
+    }
 
-      activateTestPath(parseOutputFile(await response.text(), 'UDDense.out'), true);
+    async function loadDefaultOutput() {
+      await loadHostedOutput('UDDense.out');
+      document.getElementById('hostedOutput').value = 'UDDense.out';
     }
 
     function rangeOf(values) {
@@ -1301,19 +1298,45 @@
     }
 
     document.getElementById('update').addEventListener('click', updatePlot);
-    document.getElementById('outputFile').addEventListener('change', async event => {
+    const hostedOutput = document.getElementById('hostedOutput');
+    const localOutput = document.getElementById('outputFile');
+    async function withOutputControls(task) {
+      hostedOutput.disabled = localOutput.disabled = true;
+      try { await task(); }
+      finally { hostedOutput.disabled = localOutput.disabled = false; }
+    }
+    hostedOutput.addEventListener('change', async () => {
+      const fileName = hostedOutput.value;
+      if (!fileName) return;
+      await withOutputControls(async () => {
+        try {
+          await loadHostedOutput(fileName);
+          localOutput.value = '';
+          await updatePlot();
+        } catch (error) {
+          hostedOutput.value = '';
+          document.getElementById('status').textContent = `Could not load ${fileName}: ${error.message}`;
+        }
+      });
+    });
+    localOutput.addEventListener('change', async event => {
       const file = event.target.files[0];
-      if (!file) {
-        return;
-      }
-      try {
-        const loadedPath = parseOutputFile(await file.text(), file.name);
-        activateTestPath(loadedPath);
-        await updatePlot();
-      } catch (error) {
-        document.getElementById('status').textContent =
-          `Could not read ${file.name}: ${error.message}`;
-      }
+      if (!file) return;
+      await withOutputControls(async () => {
+        try {
+          const contents = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error('File read failed'));
+            reader.readAsText(file);
+          });
+          activateTestPath(parseOutputFile(contents, file.name));
+          hostedOutput.value = '';
+          await updatePlot();
+        } catch (error) {
+          document.getElementById('status').textContent = `Could not read ${file.name}: ${error.message}`;
+        }
+      });
     });
     document.getElementById('cslTab').addEventListener('click', () => {
       selectPlotTab('csl');
@@ -1343,13 +1366,14 @@
     });
     async function initialize() {
       updatePlaneControls();
+      let startupError = '';
       try {
-        await loadDefaultOutput();
+        await withOutputControls(loadDefaultOutput);
       } catch (error) {
-        document.getElementById('status').textContent =
-          `Could not read UDDense.out: ${error.message}`;
+        startupError = `Could not read UDDense.out: ${error.message}`;
       }
       await updatePlot();
+      if (startupError) document.getElementById('status').textContent = startupError;
     }
     initialize();
   </script>
