@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1D Soil Profile</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #667085;
+      --line: #dfe4ec;
+      --panel: #ffffff;
+      --page: #f4f6fa;
+      --accent: #205b86;
+      --total: #b94a48;
+      --pwp: #297a78;
+      --effective: #3c6687;
+      --selection: #b52f3a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background: var(--page);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 28px;
+      color: white;
+      background: #1d3851;
+    }
+    .home-link { display: inline-block; margin-bottom: 6px; color: inherit; font-size: .875rem; }
+    h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
+    .header-actions { display: flex; gap: 8px; }
+    button {
+      border: 1px solid #cad3df;
+      border-radius: 7px;
+      padding: 9px 12px;
+      background: white;
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    header button { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.10); color: white; }
+    button:hover { filter: brightness(.97); }
+    button.primary { border-color: #205b86; background: #205b86; color: white; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      max-width: 1500px;
+      margin: 18px auto;
+      padding: 0 18px 18px;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: 0 2px 10px rgba(23,32,51,.04);
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-header h2 { margin: 0; font-size: 15px; }
+    .controls { padding: 14px 16px 16px; }
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+      max-width: 520px;
+    }
+    label { display: block; color: var(--muted); font-size: 12px; font-weight: 700; }
+    input, select {
+      width: 100%;
+      height: 38px;
+      margin-top: 5px;
+      border: 1px solid #cfd6e1;
+      border-radius: 6px;
+      padding: 7px 9px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+    }
+    .layer-list { display: grid; gap: 8px; }
+    .layer-row {
+      display: grid;
+      grid-template-columns: 30px minmax(180px, 260px) 105px 72px 34px;
+      align-items: end;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .layer-row label { font-size: 11px; }
+    .layer-row .unit { font-size: 10px; white-space: nowrap; }
+    .new-material-form {
+      display: none;
+      grid-template-columns: minmax(140px, 1fr) 130px auto;
+      align-items: end;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfe;
+    }
+    .new-material-form.visible { display: grid; }
+    .material-error { color: #9a2b2b; font-size: 12px; margin: 7px 0 0; display: none; }
+    .layer-num {
+      align-self: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .remove {
+      width: 34px;
+      height: 38px;
+      padding: 0;
+      border: 0;
+      color: #9a3b3b;
+      background: #fff4f3;
+    }
+    .add-row { margin-top: 10px; width: 100%; }
+    .metrics {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .overview-metrics {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    .selected-stress-metrics {
+      display: grid;
+      grid-template-columns: minmax(135px, .7fr) repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+      background: #fbfcfe;
+      min-width: 0;
+    }
+    .metric span { display: block; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .metric strong { display: block; margin-top: 4px; font-size: 18px; }
+    .depth-choice { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .depth-choice label { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .depth-choice input { flex: 0 0 86px; width: 86px; height: 34px; margin: 0; padding: 5px 8px; }
+    .groundwater-control {
+      width: 33.3333%;
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfe;
+    }
+    .groundwater-control-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .groundwater-control-heading label { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .groundwater-control output { color: var(--ink); font-size: 13px; font-weight: 800; }
+    .groundwater-control input[type="range"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      margin: 9px 0 0;
+      padding: 0;
+      border: 0;
+      accent-color: var(--pwp);
+      background: transparent;
+    }
+    .charts-viewport { width: 100%; overflow-x: auto; }
+    .visualization {
+      width: 100%;
+      min-width: 840px;
+      max-width: 1050px;
+    }
+    .charts {
+      display: grid;
+      grid-template-columns: 26fr 9fr 70fr;
+      width: 100%;
+      min-width: 0;
+    }
+    .profile-column {
+      border-right: 1px solid var(--line);
+      position: relative;
+      background: #fafbfc;
+    }
+    .profile-column svg { display: block; width: 100%; height: auto; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend i { width: 18px; height: 3px; display: inline-block; margin-right: 5px; vertical-align: middle; }
+    .chart-wrap { min-width: 0; border-right: 1px solid var(--line); }
+    .chart-wrap svg { display: block; width: 100%; height: auto; }
+    .depth-axis {
+      border-right: 1px solid var(--line);
+      position: relative;
+      background: #fafbfc;
+    }
+    .depth-axis svg { display: block; width: 100%; height: auto; }
+    .table-wrap { max-height: 250px; overflow: auto; border-top: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid #edf0f4; padding: 8px 10px; text-align: right; }
+    th { position: sticky; top: 0; z-index: 1; background: #f8fafc; color: var(--muted); }
+    th:first-child, td:first-child { text-align: left; }
+    .table-title { padding: 11px 16px 8px; font-size: 13px; font-weight: 800; }
+    .error { color: #9a2b2b; font-size: 12px; margin: 8px 0 0; display: none; }
+    @media (max-width: 1050px) {
+      .selected-stress-metrics { grid-template-columns: minmax(135px, .7fr) repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      header { align-items: flex-start; }
+      .layout { grid-template-columns: 1fr; }
+      .layer-row { grid-template-columns: 24px minmax(100px, 1fr) 80px 66px 30px; gap: 5px; padding: 6px; }
+      .new-material-form { grid-template-columns: 1fr 1fr; }
+      .new-material-form button { grid-column: 1 / -1; }
+      .selected-stress-metrics { grid-template-columns: 100px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+      .selected-stress-metrics .metric { padding: 8px; }
+      .depth-choice { display: block; }
+      .depth-choice label { display: block; }
+      .depth-choice input { width: 80px; margin-top: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <a class="home-link" href="../index.html">&larr; All Geotechnical Tools</a>
+      <h1>1D Soil Profile</h1>
+    </div>
+    <div class="header-actions">
+      <button id="resetBtn" type="button">Reset</button>
+      <button id="exportBtn" type="button">Export CSV</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Profile setup</h2>
+      </div>
+      <div class="controls">
+        <div class="input-grid">
+          <label>Element size (m)
+            <input id="dzInput" type="number" min="0.1" step="0.1" value="0.5">
+          </label>
+        </div>
+        <label>Soil layers (surface to base)</label>
+        <div id="layerList" class="layer-list"></div>
+        <button id="addLayerBtn" class="add-row" type="button">+ Add layer</button>
+        <div id="newMaterialForm" class="new-material-form">
+          <label>Material name
+            <input id="newMaterialName" type="text" maxlength="60" placeholder="e.g. Silty Sand">
+          </label>
+          <label>Density (Mg/m³)
+            <input id="newMaterialDensity" type="number" min="0.01" step="0.001" placeholder="e.g. 1.95">
+          </label>
+          <button id="saveMaterialBtn" class="primary" type="button">Add material</button>
+        </div>
+        <p id="materialError" class="material-error"></p>
+        <p id="errorMsg" class="error"></p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Profile results</h2>
+        <div id="profileLabel" style="color:#667085;font-size:12px;"></div>
+      </div>
+      <div style="padding:14px 16px 0;">
+        <div class="metrics">
+          <div class="overview-metrics">
+            <div class="metric"><span>Total depth</span><strong id="totalDepth">30.0 m</strong></div>
+          </div>
+          <div class="selected-stress-metrics">
+            <div class="metric depth-choice">
+              <label for="selectedDepth">Chosen depth (m)</label>
+              <input id="selectedDepth" type="number" min="0" max="30" step="0.1" value="15">
+            </div>
+            <div class="metric"><span>Total stress at depth</span><strong id="selectedTotal">—</strong></div>
+            <div class="metric"><span>Effective stress at depth</span><strong id="selectedEffective">—</strong></div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--total)"></i>Total stress</span>
+          <span><i style="background:var(--pwp)"></i>Pore pressure</span>
+          <span><i style="background:var(--effective)"></i>Effective stress</span>
+          <span><i style="background:none;border-top:2px dotted var(--selection)"></i>Chosen depth</span>
+        </div>
+        <div class="charts-viewport">
+          <div class="visualization">
+            <div class="groundwater-control">
+              <div class="groundwater-control-heading">
+                <label for="gwtSlider">Groundwater depth</label>
+                <output id="gwtValue" for="gwtSlider">4.0 m</output>
+              </div>
+              <input id="gwtSlider" type="range" min="0" max="30" step="0.1" value="4">
+            </div>
+            <div class="charts">
+              <div class="profile-column" id="profileColumn"></div>
+              <div class="depth-axis" id="depthAxis"></div>
+              <div class="chart-wrap" id="stressChart"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="table-title">Sublayer calculations</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Depth m</th>
+              <th>Material</th>
+              <th>ρ Mg/m³</th>
+              <th>γ kN/m³</th>
+              <th>σ'v kPa</th>
+              <th>u kPa</th>
+              <th>σv kPa</th>
+            </tr>
+          </thead>
+          <tbody id="resultTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const defaultMaterials = [
+      { id: "Silt", label: "Standard Silt", density: 1.878947 },
+      { id: "Clay", label: "Silty Clay (PI=20)", density: 1.835 },
+      { id: "ClayeySilt_PI6", label: "Clayey Silt (PI=6)", density: 2.037267 },
+      { id: "FRDsilt_PI4", label: "FRD Silt (PI=4)", density: 1.868887 },
+      { id: "Sand_Loose", label: "Loose Sand", density: 1.964912 },
+      { id: "Sand_Medium", label: "Medium Sand", density: 2.031250 },
+      { id: "Sand_Dense", label: "Dense Sand", density: 2.100 }
+    ];
+    let materials = structuredClone(defaultMaterials);
+
+    const defaultLayers = [
+      { material: "Silt", thickness: 2.0 },
+      { material: "Sand_Loose", thickness: 8.0 },
+      { material: "Sand_Dense", thickness: 20.0 }
+    ];
+    let layers = structuredClone(defaultLayers);
+    let pendingMaterialLayerIndex = null;
+
+    const $ = id => document.getElementById(id);
+    const fmt = (n, d = 1) => Number.isFinite(n) ? n.toFixed(d) : "—";
+    const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+
+    function materialById(id) {
+      return materials.find(m => m.id === id) || materials[0];
+    }
+
+    function renderLayerRows() {
+      const list = $("layerList");
+      list.innerHTML = "";
+      layers.forEach((layer, index) => {
+        const row = document.createElement("div");
+        row.className = "layer-row";
+        row.innerHTML = `
+          <div class="layer-num">${index + 1}</div>
+          <label>Material
+            <select data-index="${index}" data-field="material">
+              ${materials.map(m => `<option value="${escapeHTML(m.id)}" ${m.id === layer.material ? "selected" : ""}>${escapeHTML(m.label)}</option>`).join("")}
+              <option value="__new_material__">+ New material…</option>
+            </select>
+          </label>
+          <label>Density <span class="unit">(Mg/m³)</span>
+            <input data-index="${index}" data-field="density" type="number" min="0.01" step="0.001" value="${materialById(layer.material).density}">
+          </label>
+          <label>Thickness <span class="unit">(m)</span>
+            <input data-index="${index}" data-field="thickness" type="number" min="0.1" step="0.1" value="${layer.thickness}">
+          </label>
+          <button class="remove" data-remove="${index}" type="button" title="Remove layer">×</button>`;
+        list.appendChild(row);
+      });
+    }
+
+    function calculate() {
+      let gwt = Number($("gwtSlider").value);
+      const dz = Math.max(0.1, Number($("dzInput").value) || 0.5);
+      const error = $("errorMsg");
+      const points = [];
+      let cumulativeDepth = 0;
+      let totalStress = 0;
+
+      if (layers.length === 0) {
+        error.style.display = "block";
+        error.textContent = "Add at least one soil layer.";
+        return null;
+      }
+
+      for (const layer of layers) {
+        const thickness = Number(layer.thickness);
+        if (!Number.isFinite(thickness) || thickness <= 0) {
+          error.style.display = "block";
+          error.textContent = "Each layer thickness must be greater than zero.";
+          return null;
+        }
+
+        const mat = materialById(layer.material);
+        if (!Number.isFinite(mat.density) || mat.density <= 0) {
+          error.style.display = "block";
+          error.textContent = "Each material density must be greater than zero.";
+          return null;
+        }
+
+        const sublayers = Math.ceil((thickness - 1e-9) / dz);
+        const actualDz = thickness / sublayers;
+        const gamma = mat.density * 9.81;
+
+        for (let i = 0; i < sublayers; i++) {
+          const top = cumulativeDepth;
+          cumulativeDepth += actualDz;
+          const center = (top + cumulativeDepth) / 2;
+          const centerTotalStress = totalStress + gamma * (center - top);
+          const pore = center > gwt ? 9.81 * (center - gwt) : 0;
+          points.push({
+            depth: center,
+            top,
+            bottom: cumulativeDepth,
+            material: mat.label,
+            materialId: mat.id,
+            density: mat.density,
+            gamma,
+            total: centerTotalStress,
+            pore,
+            effective: centerTotalStress - pore
+          });
+          totalStress += gamma * actualDz;
+        }
+      }
+
+      $("gwtSlider").max = cumulativeDepth.toFixed(2);
+      if (gwt > cumulativeDepth) {
+        gwt = cumulativeDepth;
+        $("gwtSlider").value = cumulativeDepth.toFixed(2);
+      }
+      $("selectedDepth").max = cumulativeDepth.toFixed(2);
+      const selectedDepthInput = $("selectedDepth").value;
+      const selectedDepth = selectedDepthInput === "" ? NaN : Number(selectedDepthInput);
+      if (!Number.isFinite(selectedDepth) || selectedDepth < 0 || selectedDepth > cumulativeDepth) {
+        error.style.display = "block";
+        error.textContent = `Choose a depth between 0 and ${fmt(cumulativeDepth,1)} m.`;
+        return null;
+      }
+
+      let selectedTotalStress = 0;
+      let depthRemaining = selectedDepth;
+      for (const layer of layers) {
+        if (depthRemaining <= 0) break;
+        const layerThickness = Number(layer.thickness);
+        const depthInLayer = Math.min(depthRemaining, layerThickness);
+        selectedTotalStress += depthInLayer * materialById(layer.material).density * 9.81;
+        depthRemaining -= depthInLayer;
+      }
+      const selectedPorePressure = Math.max(0, selectedDepth - gwt) * 9.81;
+      const selectedEffectiveStress = selectedTotalStress - selectedPorePressure;
+
+      error.style.display = "none";
+      return {
+        gwt,
+        dz,
+        totalDepth: cumulativeDepth,
+        points,
+        selectedDepth,
+        selectedTotalStress,
+        selectedEffectiveStress
+      };
+    }
+
+    function svgEl(name, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+      Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+      return el;
+    }
+
+    function renderProfile(result) {
+      if (!result) return;
+      const { points, gwt, totalDepth } = result;
+      const profileWidth = 260;
+      const height = 560;
+      const topPad = 24;
+      const bottomPad = 24;
+      const plotHeight = height - topPad - bottomPad;
+      const yScale = d => topPad + (d / totalDepth) * plotHeight;
+      const colors = {
+        "Silt": "#d7c5a1", "Clay": "#b49a78", "ClayeySilt_PI6": "#cabd9e",
+        "FRDsilt_PI4": "#d2bfa0", "Sand_Loose": "#dec889",
+        "Sand_Medium": "#cbb16d", "Sand_Dense": "#ac9561"
+      };
+
+      const svg = svgEl("svg", { viewBox: `0 0 ${profileWidth} ${height}`, preserveAspectRatio: "xMidYMid meet", role: "img", "aria-label": "Soil layer profile" });
+      const left = 58, right = 202;
+
+      let cumulative = 0;
+      for (const layer of layers) {
+        const thickness = Number(layer.thickness);
+        const mat = materialById(layer.material);
+        const y1 = yScale(cumulative);
+        const y2 = yScale(cumulative + thickness);
+        svg.appendChild(svgEl("rect", { x: left, y: y1, width: right-left, height: y2-y1, fill: colors[mat.id] || "#d9d2c4", stroke: "#8c806c", "stroke-width": "1" }));
+        const label = svgEl("text", { x: (left+right)/2, y: (y1+y2)/2+4, "text-anchor": "middle", fill: "#4d4639", "font-size": "12", "font-weight": "700" });
+        label.textContent = mat.label;
+        svg.appendChild(label);
+        cumulative += thickness;
+      }
+
+      if (gwt <= totalDepth) {
+        const yg = yScale(gwt);
+        svg.appendChild(svgEl("line", { x1: 16, y1: yg, x2: 244, y2: yg, stroke: "#4c98a8", "stroke-width": "2", "stroke-dasharray": "7 5" }));
+        const gwtLabel = svgEl("text", { x: 238, y: yg-6, "text-anchor": "end", fill: "#34798a", "font-size": "11", "font-weight": "700" });
+        gwtLabel.textContent = `GWT ${fmt(gwt,1)} m`;
+        svg.appendChild(gwtLabel);
+      }
+      $("profileColumn").innerHTML = "";
+      $("profileColumn").appendChild(svg);
+    }
+
+    function renderAxis(result) {
+      if (!result) return;
+      const { gwt, totalDepth } = result;
+      const height = 560, topPad = 24, bottomPad = 24, plotHeight = height-topPad-bottomPad;
+      const yScale = d => topPad + d/totalDepth*plotHeight;
+      const svg = svgEl("svg", { viewBox: "0 0 90 560", preserveAspectRatio: "xMidYMid meet" });
+      const ticks = 6;
+      for (let i = 0; i <= ticks; i++) {
+        const depth = totalDepth*i/ticks;
+        const y = yScale(depth);
+        svg.appendChild(svgEl("line", { x1: 0, y1: y, x2: 8, y2: y, stroke: "#9aa3b2", "stroke-width": "1" }));
+        const label = svgEl("text", { x: 13, y: y+4, fill: "#667085", "font-size": "11" });
+        label.textContent = fmt(depth,1);
+        svg.appendChild(label);
+      }
+      let boundaryDepth = 0;
+      for (const layer of layers) {
+        boundaryDepth += Number(layer.thickness);
+        if (boundaryDepth > 0 && boundaryDepth < totalDepth) {
+          const y = yScale(boundaryDepth);
+          svg.appendChild(svgEl("line", { x1: 0, y1: y, x2: 8, y2: y, stroke: "#9a927f", "stroke-width": "1.5" }));
+        }
+      }
+      if (gwt <= totalDepth) {
+        const y = yScale(gwt);
+        svg.appendChild(svgEl("line", { x1: 0, y1: y, x2: 8, y2: y, stroke: "#4c98a8", "stroke-width": "2" }));
+      }
+      $("depthAxis").innerHTML = "";
+      $("depthAxis").appendChild(svg);
+    }
+
+    function renderStressChart(result) {
+      if (!result) return;
+      const { gwt, points, totalDepth, selectedDepth, selectedTotalStress, selectedEffectiveStress } = result;
+      const height = 560, topPad = 24, bottomPad = 24, plotHeight = height-topPad-bottomPad;
+      const leftPad = 42, rightPad = 18, width = 700;
+      const plotWidth = width-leftPad-rightPad;
+      const yScale = d => topPad + d/totalDepth*plotHeight;
+      const maxStress = Math.max(1, ...points.flatMap(p => [p.total,p.pore,p.effective]), selectedTotalStress) * 1.08;
+      const xScale = s => leftPad + s/maxStress*plotWidth;
+
+      const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "xMidYMid meet", role: "img", "aria-label": "Stress versus depth chart" });
+      for (let i = 0; i <= 5; i++) {
+        const stress = maxStress*i/5;
+        const x = xScale(stress);
+        svg.appendChild(svgEl("line", { x1: x, y1: topPad, x2: x, y2: height-bottomPad, stroke: "#edf0f4", "stroke-width": "1" }));
+        const label = svgEl("text", { x, y: height-5, "text-anchor": "middle", fill: "#667085", "font-size": "11" });
+        label.textContent = fmt(stress,0);
+        svg.appendChild(label);
+      }
+      for (let i = 0; i <= 6; i++) {
+        const depth = totalDepth*i/6;
+        const y = yScale(depth);
+        svg.appendChild(svgEl("line", { x1: leftPad, y1: y, x2: width-rightPad, y2: y, stroke: "#edf0f4", "stroke-width": "1" }));
+      }
+      let boundaryDepth = 0;
+      for (const layer of layers) {
+        boundaryDepth += Number(layer.thickness);
+        if (boundaryDepth > 0 && boundaryDepth < totalDepth) {
+          const y = yScale(boundaryDepth);
+          svg.appendChild(svgEl("line", { x1: leftPad, y1: y, x2: width-rightPad, y2: y, stroke: "#b7b0a1", "stroke-width": "1", "stroke-dasharray": "5 4" }));
+        }
+      }
+      if (gwt <= totalDepth) {
+        const y = yScale(gwt);
+        svg.appendChild(svgEl("line", { x1: leftPad, y1: y, x2: width-rightPad, y2: y, stroke: "#4c98a8", "stroke-width": "1.5", "stroke-dasharray": "7 5" }));
+      }
+      const selectedY = yScale(selectedDepth);
+      svg.appendChild(svgEl("line", {
+        x1: leftPad, y1: selectedY, x2: width-rightPad, y2: selectedY,
+        stroke: "var(--selection)", "stroke-width": "2", "stroke-dasharray": "2 5"
+      }));
+
+      const series = [
+        { key: "total", color: "var(--total)" },
+        { key: "pore", color: "var(--pwp)" },
+        { key: "effective", color: "var(--effective)" }
+      ];
+      series.forEach(s => {
+        const selectedPoint = {
+          depth: selectedDepth,
+          total: selectedTotalStress,
+          pore: selectedTotalStress - selectedEffectiveStress,
+          effective: selectedEffectiveStress
+        };
+        const chartPoints = [...points, selectedPoint].sort((a,b) => a.depth-b.depth);
+        const pathData = chartPoints.map((p,i) => `${i ? "L" : "M"} ${xScale(p[s.key]).toFixed(2)} ${yScale(p.depth).toFixed(2)}`).join(" ");
+        svg.appendChild(svgEl("path", { d: pathData, fill: "none", stroke: s.color, "stroke-width": "2.2", "stroke-linejoin": "round" }));
+      });
+      [
+        { stress: selectedTotalStress, color: "var(--total)" },
+        { stress: selectedEffectiveStress, color: "var(--effective)" }
+      ].forEach(marker => {
+        svg.appendChild(svgEl("circle", {
+          cx: xScale(marker.stress), cy: selectedY, r: 5,
+          fill: "white", stroke: marker.color, "stroke-width": "2.5"
+        }));
+      });
+
+      const title = svgEl("text", { x: leftPad, y: 14, fill: "#667085", "font-size": "11", "font-weight": "700" });
+      title.textContent = "Stress (kPa)";
+      svg.appendChild(title);
+      $("stressChart").innerHTML = "";
+      $("stressChart").appendChild(svg);
+    }
+
+    function renderTable(result) {
+      if (!result) return;
+      const tbody = $("resultTable");
+      tbody.innerHTML = result.points.map(p => `
+        <tr>
+          <td>${fmt(p.depth,2)}</td>
+          <td>${escapeHTML(p.material)}</td>
+          <td>${fmt(p.density,4)}</td>
+          <td>${fmt(p.gamma,2)}</td>
+          <td>${fmt(p.effective,2)}</td>
+          <td>${fmt(p.pore,2)}</td>
+          <td>${fmt(p.total,2)}</td>
+        </tr>`).join("");
+    }
+
+    function render() {
+      const result = calculate();
+      if (!result) return;
+      $("totalDepth").textContent = `${fmt(result.totalDepth,1)} m`;
+      $("gwtValue").textContent = `${fmt(result.gwt,1)} m`;
+      $("selectedTotal").textContent = `${fmt(result.selectedTotalStress,1)} kPa`;
+      $("selectedEffective").textContent = `${fmt(result.selectedEffectiveStress,1)} kPa`;
+      $("profileLabel").textContent = `${result.points.length} sublayers · ${fmt(result.dz,2)} m mesh`;
+      renderProfile(result);
+      renderAxis(result);
+      renderStressChart(result);
+      renderTable(result);
+    }
+
+    $("layerList").addEventListener("input", event => {
+      const target = event.target;
+      if (!target.dataset.index) return;
+      const index = Number(target.dataset.index);
+      const field = target.dataset.field;
+      if (field === "material") return;
+      if (field === "density") {
+        materialById(layers[index].material).density = Number(target.value);
+      } else {
+        layers[index][field] = field === "thickness" ? Number(target.value) : target.value;
+      }
+      render();
+    });
+    $("layerList").addEventListener("change", event => {
+      const target = event.target;
+      if (!target.dataset.remove && target.dataset.index) {
+        const index = Number(target.dataset.index);
+        const field = target.dataset.field;
+        if (field === "material") {
+          if (target.value === "__new_material__") {
+            pendingMaterialLayerIndex = index;
+            renderLayerRows();
+            $("newMaterialForm").classList.add("visible");
+            $("materialError").style.display = "none";
+            $("newMaterialName").focus();
+            return;
+          }
+          layers[index].material = target.value;
+          renderLayerRows();
+        } else if (field === "density") {
+          materialById(layers[index].material).density = Number(target.value);
+          renderLayerRows();
+        } else if (field === "thickness") {
+          layers[index].thickness = Number(target.value);
+        }
+        render();
+      }
+    });
+    $("layerList").addEventListener("click", event => {
+      const button = event.target.closest("[data-remove]");
+      if (!button) return;
+      layers.splice(Number(button.dataset.remove), 1);
+      renderLayerRows();
+      render();
+    });
+    $("addLayerBtn").addEventListener("click", () => {
+      layers.push({ material: "Sand_Medium", thickness: 2.0 });
+      renderLayerRows();
+      render();
+    });
+    $("saveMaterialBtn").addEventListener("click", () => {
+      const name = $("newMaterialName").value.trim();
+      const density = Number($("newMaterialDensity").value);
+      const materialError = $("materialError");
+      if (!name || !Number.isFinite(density) || density <= 0) {
+        materialError.textContent = "Enter a material name and a density greater than zero.";
+        materialError.style.display = "block";
+        return;
+      }
+      if (materials.some(material => material.label.toLowerCase() === name.toLowerCase())) {
+        materialError.textContent = "A material with that name already exists.";
+        materialError.style.display = "block";
+        return;
+      }
+      const newMaterial = { id: `custom-${Date.now()}-${materials.length}`, label: name, density };
+      materials.push(newMaterial);
+      if (pendingMaterialLayerIndex !== null && layers[pendingMaterialLayerIndex]) {
+        layers[pendingMaterialLayerIndex].material = newMaterial.id;
+      }
+      pendingMaterialLayerIndex = null;
+      $("newMaterialName").value = "";
+      $("newMaterialDensity").value = "";
+      $("newMaterialForm").classList.remove("visible");
+      materialError.style.display = "none";
+      renderLayerRows();
+      render();
+    });
+    $("gwtSlider").addEventListener("input", render);
+    $("dzInput").addEventListener("input", render);
+    $("selectedDepth").addEventListener("input", render);
+    $("resetBtn").addEventListener("click", () => {
+      materials = structuredClone(defaultMaterials);
+      layers = structuredClone(defaultLayers);
+      $("gwtSlider").value = "4";
+      $("dzInput").value = "0.5";
+      $("selectedDepth").value = "15";
+      $("newMaterialForm").classList.remove("visible");
+      $("materialError").style.display = "none";
+      pendingMaterialLayerIndex = null;
+      renderLayerRows();
+      render();
+    });
+    $("exportBtn").addEventListener("click", () => {
+      const result = calculate();
+      if (!result) return;
+      const header = ["Depth_m","Material","Density_Mg_m3","UnitWeight_kN_m3","EffectiveStress_kPa","PorePressure_kPa","TotalStress_kPa"];
+      const rows = result.points.map(p => [p.depth,p.material,p.density,p.gamma,p.effective,p.pore,p.total]);
+      const csv = [header, ...rows].map(row => row.map(v => typeof v === "string" ? `"${v.replaceAll('"','""')}"` : v).join(",")).join("\n");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      link.download = "soil_profile.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
+
+    renderLayerRows();
+    render();
+  </script>
+</body>
+</html>

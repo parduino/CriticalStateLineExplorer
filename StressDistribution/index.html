@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Square Footing Stress Distribution</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #172b3a;
+      background: #f3f6f8;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; padding: 32px 18px; }
+
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #dce5eb;
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(27, 55, 74, 0.08);
+      overflow: hidden;
+    }
+
+    header { padding: 26px 30px 18px; }
+    .home-link { display: inline-block; margin-bottom: 12px; color: #205b86; font-size: .875rem; }
+    h1 { margin: 0 0 8px; font-size: 1.65rem; }
+    header p { margin: 0; color: #526879; line-height: 1.5; }
+
+    .content { padding: 0 30px 28px; }
+
+    form {
+      display: grid;
+      grid-template-columns: minmax(0, 480px) minmax(150px, 180px);
+      gap: 16px;
+      align-items: center;
+      width: 100%;
+      max-width: 718px;
+      padding: 20px;
+      background: #f5f8fa;
+      border: 1px solid #e0e8ed;
+      border-radius: 10px;
+    }
+
+    .case-field {
+      grid-column: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(150px, 210px);
+      align-items: center;
+      gap: 12px;
+    }
+    .case-field label { display: block; }
+    .case-schematic {
+      display: block;
+      width: 100%;
+      max-width: 210px;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .alpha-control {
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #pressure { max-width: 220px; }
+
+    label { display: block; font-size: 0.88rem; font-weight: 600; }
+    input, select {
+      display: block;
+      width: 100%;
+      min-height: 42px;
+      margin-top: 7px;
+      padding: 9px 11px;
+      border: 1px solid #bdcbd5;
+      border-radius: 6px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+    }
+
+    input[type="range"] {
+      min-height: 24px;
+      margin-top: 9px;
+      padding: 0;
+      border: 0;
+      accent-color: #126782;
+    }
+
+    .range-value {
+      display: block;
+      margin-top: 2px;
+      color: #395365;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .geometry-sliders {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      max-width: 860px;
+      margin: 12px auto 0;
+      padding: 0 12px;
+    }
+
+    .abar-slider-control {
+      max-width: 520px;
+      margin: 12px auto 0;
+      padding: 0 12px;
+    }
+
+    .abar-slider-control input[type="range"] { width: 100%; }
+
+    @media (max-width: 560px) {
+      .geometry-sliders { grid-template-columns: 1fr; gap: 12px; }
+    }
+
+    select:disabled { background: #eef2f4; color: #526879; opacity: 1; }
+    .option { display: flex; align-items: center; gap: 9px; min-height: 42px; }
+    .option input { width: 18px; min-height: 18px; margin: 0; }
+
+    button {
+      min-height: 42px;
+      padding: 9px 18px;
+      border: 0;
+      border-radius: 6px;
+      background: #126782;
+      color: white;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:hover { background: #0c5269; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #78c6dc;
+      outline-offset: 2px;
+    }
+
+    .error { min-height: 1.4em; margin: 10px 0 0; color: #a12622; }
+    .summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 18px; }
+    #summary {
+      width: 100%;
+      max-width: 718px;
+      padding: 12px;
+      border: 1px solid #efc8b3;
+      border-radius: 10px;
+      background: #fff4ed;
+    }
+    .tab-list { display: flex; gap: 8px; margin: 18px 0 0; border-bottom: 1px solid #dce5eb; }
+    .tab {
+      min-height: 40px;
+      margin-bottom: -1px;
+      border: 1px solid transparent;
+      border-bottom: 3px solid transparent;
+      border-radius: 7px 7px 0 0;
+      background: transparent;
+      color: #395365;
+    }
+    .tab[aria-selected="true"] {
+      border-color: #dce5eb;
+      border-bottom-color: #126782;
+      background: #f5f8fa;
+      color: #124e63;
+    }
+    .tab-panel { padding-top: 4px; }
+    [hidden] { display: none !important; }
+    .metric {
+      min-width: 175px;
+      padding: 10px 14px;
+      border: 1px solid #e0e8ed;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .metric span { display: block; color: #526879; font-size: 0.8rem; }
+    .metric strong { display: block; margin-top: 3px; font-size: 1.08rem; }
+
+    .chart-wrap { min-height: 380px; height: min(58vh, 550px); }
+    .correction-chart-wrap { min-height: 390px; height: min(55vh, 500px); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .note { margin: 15px 0 0; color: #526879; font-size: 0.88rem; line-height: 1.5; }
+    .equation {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-left: 3px solid #78aebe;
+      background: #f5f8fa;
+      color: #395365;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 14px 8px; }
+      header { padding: 22px 18px 14px; }
+      .content { padding: 0 18px 20px; }
+      form {
+        grid-template-columns: minmax(0, 1fr) minmax(170px, 220px);
+        width: 100%;
+        padding: 14px;
+      }
+      .chart-wrap { min-height: 340px; height: 52vh; }
+    }
+
+    @media (max-width: 430px) {
+      form { grid-template-columns: 1fr; }
+      .case-field, .alpha-control { grid-column: auto; }
+      .case-field {
+        grid-template-columns: minmax(0, 1fr) 120px;
+        gap: 8px;
+      }
+      .case-schematic { width: 120px; }
+      .summary { display: grid; grid-template-columns: 1fr 1fr; }
+      .metric { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="home-link" href="../index.html">&larr; All Geotechnical Tools</a>
+      <h1>Stress Distribution Below a Square Footing</h1>
+      <p>Calculate vertical and horizontal stress increases along the centerline beneath a uniformly loaded square footing.</p>
+    </header>
+
+    <section class="content">
+      <form id="calculator">
+        <div class="case-field">
+          <label for="caseType">Case
+            <select id="caseType" disabled>
+              <option>Square footing</option>
+            </select>
+          </label>
+          <svg class="case-schematic" viewBox="0 0 240 155" role="img" aria-labelledby="schematicTitle schematicDescription">
+            <title id="schematicTitle">Square footing centerline schematic</title>
+            <desc id="schematicDescription">A square footing at the ground surface with a dashed centerline extending downward to the stress evaluation point.</desc>
+            <defs>
+              <marker id="dimensionArrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse">
+                <path d="M 6 0 L 0 3 L 6 6" fill="none" stroke="#526879" stroke-width="1"></path>
+              </marker>
+            </defs>
+            <rect x="18" y="61" width="204" height="90" rx="3" fill="#f3f6f8"></rect>
+            <line x1="18" y1="61" x2="222" y2="61" stroke="#607887" stroke-width="2"></line>
+            <rect x="76" y="43" width="88" height="18" rx="2" fill="#cfe2eb" stroke="#126782" stroke-width="1.5"></rect>
+            <line x1="78" y1="29" x2="162" y2="29" stroke="#526879" stroke-width="1.2" marker-start="url(#dimensionArrow)" marker-end="url(#dimensionArrow)"></line>
+            <text x="120" y="23" text-anchor="middle" fill="#395365" font-size="12" font-family="Segoe UI, Arial, sans-serif">B</text>
+            <line x1="120" y1="30" x2="120" y2="134" stroke="#bd5739" stroke-width="2" stroke-dasharray="4 4"></line>
+            <circle cx="120" cy="122" r="4.5" fill="#bd5739" stroke="#fff" stroke-width="1.5"></circle>
+            <text x="130" y="91" fill="#395365" font-size="10" font-family="Segoe UI, Arial, sans-serif">centerline</text>
+            <text x="130" y="126" fill="#395365" font-size="10" font-family="Segoe UI, Arial, sans-serif">stress below</text>
+          </svg>
+        </div>
+        <div class="alpha-control">
+          <label for="pressure">Uniform pressure, q (kPa)
+            <input id="pressure" type="number" min="0" step="any" value="100" required>
+          </label>
+          <div class="option">
+            <input id="calculateAlpha" type="checkbox">
+            <label for="calculateAlpha">Show α result</label>
+          </div>
+        </div>
+      </form>
+
+      <p id="error" class="error" role="alert"></p>
+      <div id="summary" class="summary" aria-live="polite"></div>
+      <div class="tab-list" role="tablist" aria-label="Calculation results">
+        <button id="stressTab" class="tab" type="button" role="tab" aria-selected="true" aria-controls="stressPanel" tabindex="0">Stress distribution</button>
+        <button id="correctionTab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="correctionPanel" tabindex="-1">Correction factor μ</button>
+      </div>
+      <section id="stressPanel" class="tab-panel" role="tabpanel" aria-labelledby="stressTab" tabindex="0">
+        <h2>Stress distribution</h2>
+        <div class="chart-wrap">
+          <canvas id="chart" role="img" aria-label="Vertical and horizontal stress distribution by depth"></canvas>
+        </div>
+        <div class="geometry-sliders">
+          <div>
+            <label for="depth">Maximum depth, H (m)
+              <input id="depth" type="range" min="0.02" max="20" step="0.01" value="8" aria-describedby="depthDisplay">
+            </label>
+            <output id="depthDisplay" class="range-value" for="depth" aria-live="polite">8.00</output>
+          </div>
+          <div>
+            <label for="width">Base length, B (m)
+              <input id="width" type="range" min="0.1" max="20" step="0.1" value="2" aria-describedby="widthDisplay">
+            </label>
+            <output id="widthDisplay" class="range-value" for="width" aria-live="polite">2.00</output>
+          </div>
+        </div>
+        <p class="note">
+          Stresses are plotted as positive increases in kPa; depth increases downward. The centerline solution uses symmetry, so the two horizontal stress components are equal and shear stresses cancel.
+        </p>
+        <div class="equation">
+          Stress is the sum of four rectangular-corner solutions from the notebook. α = ∫₀ᴴ Δσₓ(z) dz / ∫₀ᴴ Δσᵥ(z) dz;
+          pressure cancels in this ratio.
+        </div>
+      </section>
+      <section id="correctionPanel" class="tab-panel" role="tabpanel" aria-labelledby="correctionTab" tabindex="0" hidden>
+        <h2>Correction factor μ</h2>
+        <p class="note">
+          The updated notebook plots μ against Ā, the Skempton pore pressure parameter, for several H/B values.
+        </p>
+        <div id="correctionSummary" class="summary" aria-live="polite"></div>
+        <div class="correction-chart-wrap">
+          <canvas id="correctionChart" role="img" aria-label="Correction factor mu versus A bar, the Skempton pore pressure parameter, for different H over B ratios"></canvas>
+        </div>
+        <div class="abar-slider-control">
+          <label for="aBarValue">Ā (Skempton pore pressure parameter)
+            <input id="aBarValue" type="range" min="0" max="1.2" step="0.01" value="0.5" aria-describedby="aBarDisplay">
+          </label>
+          <output id="aBarDisplay" class="range-value" for="aBarValue" aria-live="polite">0.50</output>
+        </div>
+        <div class="equation">μ = Ā + α(H/B)(1 − Ā). The curves below use the notebook's H/B values; the current H/B and Ā are highlighted.</div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const form = document.getElementById("calculator");
+    const canvas = document.getElementById("chart");
+    const correctionCanvas = document.getElementById("correctionChart");
+    const summary = document.getElementById("summary");
+    const correctionSummary = document.getElementById("correctionSummary");
+    const errorBox = document.getElementById("error");
+    const aBarInput = document.getElementById("aBarValue");
+    const aBarDisplay = document.getElementById("aBarDisplay");
+    const depthInput = document.getElementById("depth");
+    const depthDisplay = document.getElementById("depthDisplay");
+    const widthInput = document.getElementById("width");
+    const widthDisplay = document.getElementById("widthDisplay");
+    const pressureInput = document.getElementById("pressure");
+    const sampleCount = 401;
+    const alphaSampleCount = 4000;
+    const referenceDepthRatios = [0.25, 0.5, 1, 2, 4, 10];
+    const correctionColors = ["#087e8b", "#dd8452", "#55a868", "#c44e52", "#8172b2", "#937860"];
+    let latest = null;
+
+    function cornerStresses(depth, halfWidth, pressure) {
+      const a = halfWidth;
+      const b = halfWidth;
+      const r1 = Math.sqrt(a * a + depth * depth);
+      const r2 = Math.sqrt(b * b + depth * depth);
+      const r3 = Math.sqrt(a * a + b * b + depth * depth);
+      const angle = Math.atan2(a * b, depth * r3);
+      const common = pressure / (2 * Math.PI);
+      const sigmaV = common * (
+        angle + a * b * depth / r3 * (1 / (r1 * r1) + 1 / (r2 * r2))
+      );
+      const sigmaX = common * (angle - a * b * depth / (r2 * r2 * r3));
+
+      return { sigmaV: 4 * sigmaV, sigmaX: 4 * sigmaX };
+    }
+
+    function integrate(values, depths) {
+      let total = 0;
+      for (let i = 1; i < values.length; i += 1) {
+        total += (values[i - 1] + values[i]) * (depths[i] - depths[i - 1]) / 2;
+      }
+      return total;
+    }
+
+    function calculateAlpha(width, maxDepth) {
+      const startDepth = width * 1e-4;
+      const depths = [];
+      const vertical = [];
+      const horizontal = [];
+
+      for (let i = 0; i < alphaSampleCount; i += 1) {
+        const depth = startDepth + (maxDepth - startDepth) * i / (alphaSampleCount - 1);
+        const stresses = cornerStresses(depth, width / 2, 1);
+        depths.push(depth);
+        vertical.push(stresses.sigmaV);
+        horizontal.push(stresses.sigmaX);
+      }
+
+      const verticalIntegral = integrate(vertical, depths);
+      return verticalIntegral > 0 ? integrate(horizontal, depths) / verticalIntegral : 0;
+    }
+
+    const referenceAlphas = referenceDepthRatios.map(ratio => calculateAlpha(1, ratio));
+
+    function calculate(width, pressure, maxDepth, includeAlpha, aBar) {
+      const depths = [];
+      const vertical = [];
+      const horizontal = [];
+
+      for (let i = 0; i < sampleCount; i += 1) {
+        const depth = maxDepth * i / (sampleCount - 1);
+        const stresses = cornerStresses(depth, width / 2, pressure);
+        depths.push(depth);
+        vertical.push(stresses.sigmaV);
+        horizontal.push(stresses.sigmaX);
+      }
+
+      const alpha = calculateAlpha(width, maxDepth);
+      const mu = aBar + alpha * (1 - aBar);
+
+      return { width, pressure, maxDepth, depths, vertical, horizontal, alpha, mu, aBar, includeAlpha };
+    }
+
+    function addMetric(container, label, value) {
+      const card = document.createElement("div");
+      card.className = "metric";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      const result = document.createElement("strong");
+      result.textContent = value;
+      card.append(caption, result);
+      container.append(card);
+    }
+
+    function renderSummary(result) {
+      summary.replaceChildren();
+      correctionSummary.replaceChildren();
+      const last = result.depths.length - 1;
+      addMetric(summary, "Maximum depth, H", `${result.maxDepth.toFixed(3)} m`);
+      addMetric(summary, "Δσᵥ at H", `${result.vertical[last].toFixed(3)} kPa`);
+      addMetric(summary, "Δσₓ at H", `${result.horizontal[last].toFixed(3)} kPa`);
+      if (result.includeAlpha) {
+        addMetric(summary, "α to depth H", result.alpha.toFixed(4));
+      }
+      addMetric(correctionSummary, "Ā parameter", result.aBar.toFixed(2));
+      addMetric(correctionSummary, "μ at selected H/B", result.mu.toFixed(4));
+    }
+
+    function drawChart(result) {
+      if (!result) return;
+      const bounds = canvas.getBoundingClientRect();
+      if (bounds.width <= 0 || bounds.height <= 0) return;
+      const pixelRatio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(bounds.width * pixelRatio);
+      canvas.height = Math.round(bounds.height * pixelRatio);
+      const context = canvas.getContext("2d");
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+      const width = bounds.width;
+      const height = bounds.height;
+      const margin = { left: 72, right: 22, top: 24, bottom: 58 };
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      if (plotWidth <= 0 || plotHeight <= 0) return;
+
+      const maxStress = Math.max(...result.vertical, ...result.horizontal);
+      const xMax = maxStress > 0 ? maxStress * 1.12 : 1;
+      const x = value => margin.left + value / xMax * plotWidth;
+      const y = depth => margin.top + depth / result.maxDepth * plotHeight;
+
+      context.clearRect(0, 0, width, height);
+      context.font = "12px Segoe UI, Arial, sans-serif";
+      context.textBaseline = "middle";
+      context.strokeStyle = "#e3eaf0";
+      context.fillStyle = "#526879";
+      context.lineWidth = 1;
+
+      const tickCount = 5;
+      for (let i = 0; i <= tickCount; i += 1) {
+        const stress = xMax * i / tickCount;
+        const px = x(stress);
+        context.beginPath();
+        context.moveTo(px, margin.top);
+        context.lineTo(px, margin.top + plotHeight);
+        context.stroke();
+        context.textAlign = "center";
+        context.fillText(stress.toFixed(xMax >= 10 ? 0 : 1), px, margin.top + plotHeight + 16);
+
+        const depth = result.maxDepth * i / tickCount;
+        const py = y(depth);
+        context.beginPath();
+        context.moveTo(margin.left, py);
+        context.lineTo(margin.left + plotWidth, py);
+        context.stroke();
+        context.textAlign = "right";
+        context.fillText(depth.toFixed(result.maxDepth >= 10 ? 1 : 2), margin.left - 10, py);
+      }
+
+      context.strokeStyle = "#718695";
+      context.beginPath();
+      context.moveTo(margin.left, margin.top);
+      context.lineTo(margin.left, margin.top + plotHeight);
+      context.lineTo(margin.left + plotWidth, margin.top + plotHeight);
+      context.stroke();
+
+      if (result.includeAlpha) {
+        function fillToAxis(values, color) {
+          context.beginPath();
+          context.moveTo(x(0), y(result.depths[0]));
+          values.forEach((value, i) => context.lineTo(x(value), y(result.depths[i])));
+          context.lineTo(x(0), y(result.depths[result.depths.length - 1]));
+          context.closePath();
+          context.fillStyle = color;
+          context.fill();
+        }
+
+        fillToAxis(result.vertical, "rgba(8, 126, 139, 0.16)");
+        fillToAxis(result.horizontal, "rgba(220, 112, 66, 0.16)");
+      }
+
+      function drawSeries(values, color) {
+        context.beginPath();
+        context.strokeStyle = color;
+        context.lineWidth = 2.5;
+        values.forEach((value, i) => {
+          if (i === 0) context.moveTo(x(value), y(result.depths[i]));
+          else context.lineTo(x(value), y(result.depths[i]));
+        });
+        context.stroke();
+      }
+
+      drawSeries(result.vertical, "#087e8b");
+      drawSeries(result.horizontal, "#dc7042");
+
+      context.fillStyle = "#334b5b";
+      context.textAlign = "center";
+      context.fillText("Stress increase, Δσ (kPa)", margin.left + plotWidth / 2, height - 12);
+      context.save();
+      context.translate(18, margin.top + plotHeight / 2);
+      context.rotate(-Math.PI / 2);
+      context.fillText("Depth, z (m)", 0, 0);
+      context.restore();
+
+      const legendY = 12;
+      context.textAlign = "left";
+      context.fillStyle = "#087e8b";
+      context.fillRect(margin.left + 5, legendY, 20, 3);
+      context.fillStyle = "#334b5b";
+      context.fillText("Vertical Δσᵥ", margin.left + 31, legendY + 2);
+      context.fillStyle = "#dc7042";
+      context.fillRect(margin.left + 135, legendY, 20, 3);
+      context.fillStyle = "#334b5b";
+      context.fillText("Horizontal Δσₓ", margin.left + 161, legendY + 2);
+    }
+
+    function drawCorrectionChart(result) {
+      if (!result) return;
+      const bounds = correctionCanvas.getBoundingClientRect();
+      if (bounds.width <= 0 || bounds.height <= 0) return;
+      const pixelRatio = window.devicePixelRatio || 1;
+      correctionCanvas.width = Math.round(bounds.width * pixelRatio);
+      correctionCanvas.height = Math.round(bounds.height * pixelRatio);
+      const context = correctionCanvas.getContext("2d");
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+      const width = bounds.width;
+      const height = bounds.height;
+      const columns = width < 600 ? 2 : 3;
+      const rows = Math.ceil(referenceDepthRatios.length / columns);
+      const margin = { left: 58, right: 20, top: 34 + rows * 17, bottom: 56 };
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      if (plotWidth <= 0 || plotHeight <= 0) return;
+
+      const currentRatio = result.maxDepth / result.width;
+      const matchesReference = referenceDepthRatios.some(ratio => Math.abs(ratio - currentRatio) < 1e-8);
+      const currentAlpha = result.alpha;
+      const yMin = 0;
+      const yMax = 1.2;
+      const x = value => margin.left + value / 1.2 * plotWidth;
+      const y = value => margin.top + (yMax - value) / (yMax - yMin) * plotHeight;
+
+      context.clearRect(0, 0, width, height);
+      context.font = "11px Segoe UI, Arial, sans-serif";
+      context.textBaseline = "middle";
+      context.strokeStyle = "#e3eaf0";
+      context.fillStyle = "#526879";
+      context.lineWidth = 1;
+
+      for (let i = 0; i <= 6; i += 1) {
+        const aBar = i * 0.2;
+        const px = x(aBar);
+        context.beginPath();
+        context.moveTo(px, margin.top);
+        context.lineTo(px, margin.top + plotHeight);
+        context.stroke();
+        context.textAlign = "center";
+        context.fillText(aBar.toFixed(1), px, margin.top + plotHeight + 15);
+
+        const muValue = i * 0.2;
+        const py = y(muValue);
+        context.beginPath();
+        context.moveTo(margin.left, py);
+        context.lineTo(margin.left + plotWidth, py);
+        context.stroke();
+        context.textAlign = "right";
+        context.fillText(muValue.toFixed(1), margin.left - 8, py);
+      }
+
+      context.strokeStyle = "#718695";
+      context.beginPath();
+      context.moveTo(margin.left, margin.top);
+      context.lineTo(margin.left, margin.top + plotHeight);
+      context.lineTo(margin.left + plotWidth, margin.top + plotHeight);
+      context.stroke();
+
+      function drawCurve(alpha, color, selected) {
+        context.beginPath();
+        context.strokeStyle = color;
+        context.lineWidth = selected ? 3 : 1.8;
+        for (let i = 0; i <= 60; i += 1) {
+          const aBar = i * 0.02;
+          const muValue = aBar + alpha * (1 - aBar);
+          if (i === 0) context.moveTo(x(aBar), y(muValue));
+          else context.lineTo(x(aBar), y(muValue));
+        }
+        context.stroke();
+      }
+
+      const alphas = [];
+      referenceDepthRatios.forEach((ratio, index) => {
+        const alpha = referenceAlphas[index];
+        alphas.push(alpha);
+        const selected = Math.abs(ratio - currentRatio) < 1e-8;
+        drawCurve(alpha, correctionColors[index], selected);
+      });
+
+      if (!matchesReference) drawCurve(currentAlpha, "#172b3a", true);
+      const markerY = result.aBar + currentAlpha * (1 - result.aBar);
+      context.save();
+      context.strokeStyle = "rgba(23, 43, 58, 0.55)";
+      context.lineWidth = 1;
+      context.setLineDash([4, 4]);
+      context.beginPath();
+      context.moveTo(x(result.aBar), y(markerY));
+      context.lineTo(x(result.aBar), margin.top + plotHeight);
+      context.stroke();
+      context.restore();
+
+      context.beginPath();
+      context.fillStyle = "#172b3a";
+      context.arc(x(result.aBar), y(markerY), 5, 0, 2 * Math.PI);
+      context.fill();
+      context.strokeStyle = "#fff";
+      context.lineWidth = 1.5;
+      context.stroke();
+
+      context.fillStyle = "#334b5b";
+      context.textAlign = "center";
+      context.fillText("Ā (Skempton pore pressure parameter)", margin.left + plotWidth / 2, height - 12);
+      context.save();
+      context.translate(16, margin.top + plotHeight / 2);
+      context.rotate(-Math.PI / 2);
+      context.fillText("Correction factor, μ", 0, 0);
+      context.restore();
+
+      context.textAlign = "left";
+      referenceDepthRatios.forEach((ratio, index) => {
+        const column = index % columns;
+        const row = Math.floor(index / columns);
+        const legendX = margin.left + column * plotWidth / columns;
+        const legendY = 12 + row * 17;
+        const selected = Math.abs(ratio - currentRatio) < 1e-8;
+        context.strokeStyle = selected ? "#172b3a" : correctionColors[index];
+        context.lineWidth = selected ? 3 : 2;
+        context.beginPath();
+        context.moveTo(legendX, legendY);
+        context.lineTo(legendX + 16, legendY);
+        context.stroke();
+        context.fillStyle = "#334b5b";
+        context.fillText(`H/B = ${ratio}`, legendX + 21, legendY);
+      });
+      if (!matchesReference) {
+        const legendY = 12 + rows * 17;
+        context.strokeStyle = "#172b3a";
+        context.lineWidth = 3;
+        context.beginPath();
+        context.moveTo(margin.left, legendY);
+        context.lineTo(margin.left + 16, legendY);
+        context.stroke();
+        context.fillStyle = "#334b5b";
+        context.fillText(`Current H/B = ${currentRatio.toFixed(2)}`, margin.left + 21, legendY);
+      }
+    }
+
+    function runCalculation() {
+      errorBox.textContent = "";
+      const width = Number(widthInput.value);
+      const maxDepth = Number(depthInput.value);
+      const pressure = Number(pressureInput.value);
+      const depthRatio = maxDepth / width;
+      const aBar = Number(document.getElementById("aBarValue").value);
+
+      if (!Number.isFinite(width) || width <= 0 ||
+          !Number.isFinite(pressure) || pressure < 0 ||
+          !Number.isFinite(maxDepth) || maxDepth <= 0 ||
+          !Number.isFinite(depthRatio) || depthRatio < 0.01 || depthRatio > 10 ||
+          !Number.isFinite(aBar) || aBar < 0 || aBar > 1.2) {
+        errorBox.textContent = "Use positive H and B with H/B between 0.01 and 10, non-negative pressure, and Ā between 0 and 1.2.";
+        return;
+      }
+      if (!Number.isFinite(maxDepth)) {
+        errorBox.textContent = "The maximum depth is too large to calculate.";
+        return;
+      }
+
+      latest = calculate(
+        width,
+        pressure,
+        maxDepth,
+        document.getElementById("calculateAlpha").checked,
+        aBar
+      );
+      aBarDisplay.value = aBar.toFixed(2);
+      depthDisplay.value = maxDepth.toFixed(2);
+      widthDisplay.value = width.toFixed(2);
+      renderSummary(latest);
+      drawChart(latest);
+      drawCorrectionChart(latest);
+    }
+
+    function updateABarSelection() {
+      const aBar = Number(aBarInput.value);
+      aBarDisplay.value = aBar.toFixed(2);
+      if (!latest) return;
+      latest.aBar = aBar;
+      latest.mu = aBar + latest.alpha * (1 - aBar);
+      renderSummary(latest);
+      drawCorrectionChart(latest);
+    }
+
+    const tabs = [
+      { button: document.getElementById("stressTab"), panel: document.getElementById("stressPanel") },
+      { button: document.getElementById("correctionTab"), panel: document.getElementById("correctionPanel") }
+    ];
+
+    function selectTab(selectedTab, moveFocus) {
+      tabs.forEach(tab => {
+        const selected = tab === selectedTab;
+        tab.button.setAttribute("aria-selected", String(selected));
+        tab.button.tabIndex = selected ? 0 : -1;
+        tab.panel.hidden = !selected;
+      });
+      if (moveFocus) selectedTab.button.focus();
+      if (latest) {
+        if (selectedTab.panel === document.getElementById("stressPanel")) drawChart(latest);
+        else drawCorrectionChart(latest);
+      }
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.button.addEventListener("click", () => selectTab(tab, false));
+      tab.button.addEventListener("keydown", event => {
+        let nextIndex = index;
+        if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+        else if (event.key === "ArrowLeft") nextIndex = (index + tabs.length - 1) % tabs.length;
+        else if (event.key === "Home") nextIndex = 0;
+        else if (event.key === "End") nextIndex = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        selectTab(tabs[nextIndex], true);
+      });
+    });
+
+    function updateDepthBounds() {
+      const width = Number(widthInput.value);
+      const minimumDepth = Math.max(0.01, 0.01 * width);
+      const maximumDepth = 10 * width;
+      depthInput.min = minimumDepth.toFixed(2);
+      depthInput.max = maximumDepth.toFixed(2);
+      if (Number(depthInput.value) < minimumDepth) depthInput.value = depthInput.min;
+      if (Number(depthInput.value) > maximumDepth) depthInput.value = depthInput.max;
+      depthDisplay.value = Number(depthInput.value).toFixed(2);
+      widthDisplay.value = width.toFixed(2);
+    }
+
+    widthInput.addEventListener("input", () => {
+      updateDepthBounds();
+      runCalculation();
+    });
+    depthInput.addEventListener("input", runCalculation);
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      runCalculation();
+    });
+    pressureInput.addEventListener("input", runCalculation);
+    document.getElementById("calculateAlpha").addEventListener("change", runCalculation);
+    aBarInput.addEventListener("input", updateABarSelection);
+    window.addEventListener("resize", () => {
+      drawChart(latest);
+      drawCorrectionChart(latest);
+    });
+    updateDepthBounds();
+    runCalculation();
+  </script>
+</body>
+</html>
